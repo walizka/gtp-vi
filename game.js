@@ -565,6 +565,27 @@ function footCarBlocked(x,z,r){
  for(const c of cars)if(distance({x,z},c)<3.2&&circleCarHit(x,z,r,c))return true;
  return false;
 }
+const cartoonSplashes=[];let lastSplash=0;
+function cartoonImpact(x,z){
+ let now=performance.now();if(now-lastSplash<650)return;lastSplash=now;
+ for(let i=0;i<10;i++){let a=TAU*i/10+Math.random()*.25,v=.6+Math.random()*1.3;
+  cartoonSplashes.push({x,y:.95+Math.random()*.25,z,vx:Math.cos(a)*v,vy:.7+Math.random()*1.6,vz:Math.sin(a)*v,life:.45+Math.random()*.35,size:.035+Math.random()*.035});
+ }
+ if(cartoonSplashes.length>120)cartoonSplashes.splice(0,cartoonSplashes.length-120);
+}
+function npcBump(nx,nz){
+ let actors=[...walkers,...nightlife,...houseGuests,...districtResidents.values(),tenant,...(!companion.inside?[companion]:[])];
+ for(let n of actors){let next=Math.hypot(nx-n.x,nz-n.z),old=Math.hypot(player.x-n.x,player.z-n.z);
+  if(next<.62&&next<old){cartoonImpact(n.x,n.z);return true}
+ }return false;
+}
+function updateCartoonSplashes(dt){
+ for(let i=cartoonSplashes.length-1;i>=0;i--){let p=cartoonSplashes[i];p.life-=dt;if(p.life<=0){cartoonSplashes.splice(i,1);continue}
+  p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=5*dt;p.y+=p.vy*dt;
+  if(p.y<.27){p.y=.27;p.vy=0;p.vx*=.8;p.vz*=.8}
+ }
+}
+function drawCartoonSplashes(m){for(let p of cartoonSplashes){let r=p.size*Math.min(1,p.life*3);m.sphere(p.x,p.y,p.z,r,p.vy===0?r*.20:r*1.35,r,'#c83c52',7,4)}}
 function vehicleContact(c){
  let a=carRect(c),ex=Math.abs(a.u[0])*a.w+Math.abs(a.v[0])*a.l,ez=Math.abs(a.u[1])*a.w+Math.abs(a.v[1])*a.l;
  if(c.x-ex<0)return {x:1,z:0};if(c.x+ex>W)return {x:-1,z:0};
@@ -760,7 +781,7 @@ function interact(){if(paused)return;
  if(!player.car&&nearCompanion()&&!nearestCar()&&!inShop()){show('companion');return}let night=!player.car&&nearNight();if(night){selectedNight=night;show('night');return}if(inShop()){waypoint=null;show('shop');return}if(player.car){let c=player.car,side=1.8,x=c.x+Math.cos(c.yaw)*side,z=c.z-Math.sin(c.yaw)*side;if(blocked(x,z,.35)){x=c.x-Math.cos(c.yaw)*side;z=c.z+Math.sin(c.yaw)*side}if(blocked(x,z,.35)){toast('Brak miejsca na wyjście');return}player.x=x;player.z=z;player.yaw=c.yaw;cameraYaw=c.yaw;c.parked=true;c.speed=0;cars.push(c);player.car=null;if(companion.inside){companion.inside=false;companion.x=x+Math.cos(c.yaw)*1.3;companion.z=z-Math.sin(c.yaw)*1.3}toast('Wysiadłeś z pojazdu');return}
  let c=nearestCar();if(!c){toast('Podejdź bliżej samochodu');return}cars.splice(cars.indexOf(c),1);player.car=c;if(companion.follow&&distance(player,companion)<9)companion.inside=true;c.speed=0;c.roll=0;c.pitch=0;c.rollV=0;c.pitchV=0;cameraYaw=c.yaw;if(stage===0){stage=1;toast('Jedź do punktu odbioru zlecenia')}else toast('Pojazd gotowy')}
 let soft={x:0,v:0},previousYaw=0;
-function update(dt){if(paused){if(mode==='repair')updateTenant(dt);if(mode==='bedScene')updateBedMotion(dt);return;}proneAmount+=((prone?1:0)-proneAmount)*Math.min(1,dt*7);if((shiftLock||firstPerson)&&!player.car)player.yaw=cameraYaw;clock+=dt*2;let up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown,left=keys.a,right=keys.d;
+function update(dt){if(paused){if(mode==='repair')updateTenant(dt);if(mode==='bedScene')updateBedMotion(dt);return;}updateCartoonSplashes(dt);proneAmount+=((prone?1:0)-proneAmount)*Math.min(1,dt*7);if((shiftLock||firstPerson)&&!player.car)player.yaw=cameraYaw;clock+=dt*2;let up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown,left=keys.a,right=keys.d;
  if(keys.arrowleft)cameraYaw-=dt*1.6;if(keys.arrowright)cameraYaw+=dt*1.6;
  if(player.car){let c=player.car,th=(up?1:0)-(down?1:0),steer=(right?1:0)-(left?1:0);let oldSpeed=c.speed;if(th)c.speed+=th*dt*9;else c.speed*=Math.pow(.38,dt);if(keys[' '])c.speed*=Math.pow(.12,dt);c.speed=Math.max(-7,Math.min(keys.shift?29:22,c.speed));if(Math.abs(c.speed)<.07)c.speed=0;let turn=steer*dt*1.65*Math.min(1,Math.abs(c.speed)/5)*Math.sign(c.speed);let rollTarget=-steer*Math.min(.14,Math.abs(c.speed)*.006),pitchTarget=-(c.speed-oldSpeed)/Math.max(dt,.001)*.009;c.rollV=(c.rollV||0)+(55*(rollTarget-(c.roll||0))-11*(c.rollV||0))*dt;c.roll=(c.roll||0)+c.rollV*dt;c.pitchV=(c.pitchV||0)+(50*(pitchTarget-(c.pitch||0))-10*(c.pitchV||0))*dt;c.pitch=(c.pitch||0)+c.pitchV*dt;
   let hit=driveMove(c,Math.sin(c.yaw+turn)*c.speed*dt,Math.cos(c.yaw+turn)*c.speed*dt,turn);
@@ -769,8 +790,9 @@ function update(dt){if(paused){if(mode==='repair')updateTenant(dt);if(mode==='be
   }player.x=c.x;player.z=c.z;player.yaw=c.yaw;cameraYaw+=angleDiff(cameraYaw,c.yaw)*Math.min(1,dt*5);
  }else{let h=(right?1:0)-(left?1:0),v=(up?1:0)-(down?1:0),l=Math.hypot(h,v);if(l){danceMode=false;h/=l;v/=l;let dx=h*Math.cos(cameraYaw)+v*Math.sin(cameraYaw),dz=-h*Math.sin(cameraYaw)+v*Math.cos(cameraYaw),speed=prone?1.1:keys.shift?6:3.7;let nx=player.x+dx*speed*dt,nz=player.z+dz*speed*dt;
  let crawlBlocked=prone&&blocked(nx+dx*1.35,nz+dz*1.35,.3);
- if(!crawlBlocked&&!footCarBlocked(nx,player.z,.34))move(player,nx-player.x,0,.34);
- if(!crawlBlocked&&!footCarBlocked(player.x,nz,.34))move(player,0,nz-player.z,.34);
+ let bumped=npcBump(nx,nz);
+ if(!bumped&&!crawlBlocked&&!footCarBlocked(nx,player.z,.34))move(player,nx-player.x,0,.34);
+ if(!bumped&&!crawlBlocked&&!footCarBlocked(player.x,nz,.34))move(player,0,nz-player.z,.34);
  player.yaw=shiftLock?cameraYaw:Math.atan2(dx,dz);anim+=dt*(keys.shift?13:9)}else anim=0}
  for(const c of cars){if(c.parked)continue;
   if(!Number.isFinite(c.cruise))c.cruise=Math.abs(c.speed)||7;
@@ -1146,7 +1168,7 @@ function render(dt,t){updateProps(dt);resize();let cam=camera(dt);
  }else if(intimateScene){let dx=Math.sin(player.yaw),dz=Math.cos(player.yaw);human(m,player.x-dx*.29,player.z-dz*.29,player.yaw,0,0,'hero');human(m,player.x+dx*.29,player.z+dz*.29,player.yaw+Math.PI,0,0,'nigola')}
  else if(player.car)drawCar(m,player.car,true);else if(mode==='repair')repairHuman(m,player.x,player.z,t/1000);else if(firstPerson)firstPersonBody(m);else if(proneAmount>.01)pronePlayer(m);else human(m,player.x,player.z,player.yaw,danceMode&&inClub()?t/1000*5:anim,soft.x,playerUndressed?'heroBare':'hero');
  let goal=navTarget();if(Math.hypot(player.x-goal[0],player.z-goal[1])<130)marker(m,goal[0],goal[1],t/1000);if(Math.hypot(player.x-shopPoint[0],player.z-shopPoint[1])<90)ring(m,shopPoint[0],shopPoint[1],2.7,.26,'#ed91b6');
- drawProps(m);drawWorldHand(m);drawStream(m,t);drawWater(m,t);
+ drawProps(m);drawWorldHand(m);drawStream(m,t);drawWater(m,t);drawCartoonSplashes(m);
  let dynamic=upload(m,dynamicBuffer);let useShadow=shadowsOK&&perfTier>0;
  if(useShadow&&(!cachedLight||Math.hypot(player.x-shadowX,player.z-shadowZ)>3||t-shadowStamp>(perfTier===2?700:1500))){cachedLight=lightMatrix();shadowX=player.x;shadowZ=player.z;shadowStamp=t;shadowPass(cachedLight,dynamic)}
  let light=cachedLight||lightMatrix();
