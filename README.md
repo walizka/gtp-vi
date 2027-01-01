@@ -84,6 +84,8 @@ Postęp misji, licznik naprawy, pozycja i saldo zapisują się automatycznie w p
 
 Przycisk **FPS · Grafika** otwiera ustawienia jakości. Tryb Auto dostosowuje rozdzielczość i szczegóły do płynności. Tryb Niska wyłącza dynamiczne cienie i ogranicza szczegóły odległych obiektów.
 
+**Ultra (eksperymentalna)** podmienia modele aut, postaci, drzew, latarni i fasad budynków na dokładniejsze. Dodaje też trawę w parkach, odbicia, ostrzejsze cienie, poświatę i wygładzanie krawędzi. Wymaga mocnej karty graficznej i nie włącza się sama w trybie Auto.
+
 Na mapie przycisk **Dom Nocy** prowadzi do domu dorosłych gości. Postacie mają stylizowane modele bez graficznych szczegółów anatomicznych.
 
 ## Dodatkowe zlecenia
