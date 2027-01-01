@@ -59,3 +59,15 @@
 .district-btn.rp-btn{top:170px}
 .outfit-toggle{top:210px}
 .shift-lock-toggle{top:250px}
+.overlay.look-mode{justify-content:flex-end;place-items:center end;background:none;backdrop-filter:none;padding-right:4vw}
+.overlay.look-mode .dialog{width:min(390px,92vw);max-height:88vh;overflow:auto}
+.look-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.look-tabs button{border:1px solid #41616c;border-radius:8px;padding:7px 10px;background:#172b38;color:#cfe6ea;font:600 12px system-ui}
+.look-tabs button.active{background:#75d8c8;color:#102633}
+.look-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.look-grid button{display:flex;align-items:center;gap:9px;text-align:left;border:1px solid #41616c;border-radius:10px;padding:8px;background:#0b1926a8;color:#e4f6f5;font:600 12px system-ui}
+.look-grid button.active{border-color:#75d8c8;background:#1d4450}
+.look-grid i{flex:none;width:24px;height:24px;border-radius:7px;border:1px solid #ffffff40}
+.look-grid small{display:block;margin-top:2px;color:#a9bfca;font-weight:500}
+@media(max-width:760px){.overlay.look-mode{place-items:end center;align-items:flex-end;padding:0 0 10px}.overlay.look-mode .dialog{max-height:52vh}}
+.overlay{z-index:6}

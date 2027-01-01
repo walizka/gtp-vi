@@ -22,6 +22,14 @@ Zbrojownia Wiktora stoi obok sklepu z butami (litera **Z** na mapie). Podejdź d
 - Po utracie HP budzisz się na starcie i płacisz rachunek (do $150).
 - Towarzyszki i postaci fabularnych nie można zranić.
 
+## Fryzjerzy, ubrania i kebaby
+
+Na całej mapie stoi 20 lokali: **F** fryzjer, **U** ubrania, **K** kebab. Najbliższy wyznaczysz z mapy **M**. Przy ladzie naciśnij **E**.
+
+- Fryzjer: fryzury, kolory włosów i zarost.
+- Ubrania: bluzy, kurtki, garnitur, spodnie, czapki i okulary. Kupione rzeczy zostają w szafie.
+- Kebab: jedzenie przywraca HP.
+
 ## Dzielnica mieszkańców i historia
 
 Nowa dzielnica zawiera 16 domów, 48 zleceń i cztery rozdziały historii o zaginionych dostawach miejskiego oświetlenia.
