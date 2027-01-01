@@ -19,7 +19,9 @@
 .bed-controls button.selected{background:#75d8c8;color:#102633}
 .bed-curtain{position:fixed;inset:0;z-index:10;background:#100e18;opacity:0;pointer-events:none;transition:opacity .4s ease}
 .bed-curtain.active{opacity:1}
-.outfit-toggle{position:fixed;right:24px;top:125px;z-index:5;border:1px solid #547783;border-radius:10px;background:#102633e8;color:#e3f7f5;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
-.shift-lock-toggle{position:fixed;right:24px;top:166px;z-index:5;border:1px solid #547783;border-radius:10px;background:#102633e8;color:#e3f7f5;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
+.outfit-toggle{position:fixed;right:24px;top:156px;z-index:5;border:1px solid #547783;border-radius:10px;background:#102633e8;color:#e3f7f5;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
+.shift-lock-toggle{position:fixed;right:24px;top:196px;z-index:5;border:1px solid #547783;border-radius:10px;background:#102633e8;color:#e3f7f5;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
 .shift-lock-toggle.selected{background:#75d8c8;color:#102633}
 .district-btn{position:fixed;top:76px;right:16px;z-index:5;background:#172b38;color:#a6eee0;border:1px solid #41616c;border-radius:10px;padding:8px 12px;cursor:pointer;font:600 13px system-ui}
+.rp-btn{top:116px}
+.dialog{max-height:calc(100vh - 32px);overflow-y:auto}

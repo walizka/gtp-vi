@@ -517,7 +517,7 @@ function shoeColor(){return (footwear.find(f=>f.id===shoe)||footwear[0]).color}
 function inShop(){return player.x>162&&player.x<198&&player.z>46&&player.z<87&&!player.car}
 const extraRoutes={race:[[600,480],[840,480],[840,720],[600,720],[600,480]],taxi:[[360,600],[480,600],[720,840]],photo:[[240,360],[480,240],[960,480],[1080,720]]};
 function extraTarget(){return extraJob?extraRoutes[extraJob][Math.min(extraStep+1,extraRoutes[extraJob].length-1)]:null}
-function navTarget(){return bedroomTrip?(!player.car&&player.x>522&&player.x<558&&player.z>282&&player.z<320?[540,290]:nightHouse):districtGoal()|| (plumbActive()?pipeTarget():extraJob?extraTarget():(waypoint||target()))}
+function navTarget(){return bedroomTrip?(!player.car&&player.x>522&&player.x<558&&player.z>282&&player.z<320?[540,290]:nightHouse):districtGoal()||rpGoal()|| (plumbActive()?pipeTarget():extraJob?extraTarget():(waypoint||target()))}
 function startExtra(job){if(plumbActive()){toast('Najpierw dokończ pracę hydraulika');return}if((job==='race'||job==='taxi')&&!player.car){toast('Potrzebujesz samochodu');return}extraJob=job;extraStep=0;extraTime=job==='race'?100:0;waypoint=null;saveProgress();toast(job==='race'?'Wyścig rozpoczęty!':job==='taxi'?'Pasażer wsiadł. Jedź do celu.':'Sesja zdjęciowa rozpoczęta')}
 function finishExtra(){let reward=extraJob==='race'?1200:extraJob==='taxi'?650:800;cash+=reward;extraJob=null;extraStep=0;extraTime=0;saveStyle();saveProgress();toast('Zlecenie ukończone! +$'+reward)}
 function advanceExtra(){extraStep++;if(extraStep>=extraRoutes[extraJob].length-1){finishExtra();return}saveProgress();toast('Punkt zaliczony!')}
@@ -676,7 +676,57 @@ function districtInteract(){
   if(Math.hypot(player.x-(h.x-3),player.z-(h.z-1))<2.5){if(districtState.route===h.id){delete districtState.route;saveDistrict()}districtResident(h);return true}
  }return false;
 }
+const rpGoods=[{name:'Neonowy pył',cost:65},{name:'Mgła X',cost:95},{name:'Kryształ Z',cost:130}];
+const rpStations=Array.from({length:36},(_,id)=>{
+ let block=(id*37+13)%120,ix=block%12,iz=Math.floor(block/12),x=ix*120+28,z=iz*120+16;
+ for(let [dx,dz] of [[28,16],[60,16],[90,16],[16,60]]){x=ix*120+dx;z=iz*120+dz;if(!blocked(x,z,2))break}
+ return {id,x,z,type:id<18?'work':id<26?'buyer':id<32?'courier':'locker'};
+});
+let rpState={inventory:[0,0,0],storage:[0,0,0],jobs:{},delivery:null,route:null,completed:0};
+try{let s=JSON.parse(localStorage.getItem('gtp-rp-market-v1')||'null');if(s)rpState={...rpState,...s}}catch{}
+function saveRp(){try{localStorage.setItem('gtp-rp-market-v1',JSON.stringify(rpState))}catch{}saveStyle();saveProgress()}
+function rpGoal(){let id=rpState.route??rpState.delivery?.to;let s=rpStations[id];return s?[s.x,s.z]:null}
+function rpPrice(id,good){return Math.round(rpGoods[good].cost*(1.55+((id*7+good*3)%9)*.055))}
+function rpJournal(){
+ show('rpJournal');let body=$('#dialogBody');body.innerHTML='<h1>Rynek RP</h1><p>36 punktów w mieście · ukończone dostawy '+rpState.completed+'</p><p id="rpInventory"></p><div class="menu-actions" id="rpRoutes"></div>';
+ $('#rpInventory').textContent=rpGoods.map((g,i)=>g.name+' · '+rpState.inventory[i]).join(' | ');
+ let list=$('#rpRoutes'),names={work:'Warsztat',buyer:'Skup',courier:'Kurier',locker:'Magazyn'};
+ for(let s of rpStations){let b=document.createElement('button');b.textContent=names[s.type]+' '+(s.id+1);b.onclick=()=>{rpState.route=s.id;saveRp();close();toast('Wyznaczono trasę do punktu '+(s.id+1))};list.appendChild(b)}
+ let clear=document.createElement('button');clear.textContent='Wyczyść trasę';clear.onclick=()=>{rpState.route=null;saveRp();close()};list.appendChild(clear);
+}
+function rpStationMenu(s){
+ show('rpStation');let body=$('#dialogBody'),names={work:'Warsztat',buyer:'Skup',courier:'Kurier',locker:'Magazyn'};
+ const draw=()=>{
+  body.innerHTML='<h1>'+names[s.type]+' '+(s.id+1)+'</h1><p>Fikcyjna gospodarka RP · saldo $'+cash+'</p><div class="menu-actions" id="rpActions"></div>';
+  let list=$('#rpActions');const button=(label,fn,disabled=false)=>{let b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=()=>{fn();saveRp();draw()};list.appendChild(b)};
+  if(s.type==='work'){
+   let job=rpState.jobs[s.id];
+   if(job){let seconds=Math.max(0,Math.ceil((job.ready-Date.now())/1000));if(seconds>0){let p=document.createElement('p');p.id='rpTimer';p.textContent='Partia w toku · '+seconds+' s';list.appendChild(p)}else button('Odbierz '+rpGoods[job.good].name,()=>{rpState.inventory[job.good]++;delete rpState.jobs[s.id]},rpState.inventory.reduce((a,b)=>a+b,0)>=30)}
+   else rpGoods.forEach((g,i)=>button('Rozpocznij partię · '+g.name+' · $'+g.cost,()=>{cash-=g.cost;rpState.jobs[s.id]={good:i,ready:Date.now()+15000}},cash<g.cost));
+  }else if(s.type==='buyer'){
+   rpGoods.forEach((g,i)=>button('Sprzedaj 1 · '+g.name+' · $'+rpPrice(s.id,i),()=>{rpState.inventory[i]--;cash+=rpPrice(s.id,i)},rpState.inventory[i]<1));
+   if(rpState.delivery?.to===s.id)button('Oddaj przesyłkę · $'+rpState.delivery.reward,()=>{cash+=rpState.delivery.reward;rpState.completed++;rpState.delivery=null;rpState.route=null});
+  }else if(s.type==='courier'){
+   if(rpState.delivery){let d=rpState.delivery;button('Trasa do skupu '+(d.to+1),()=>{rpState.route=d.to})}
+   else{let to=18+(s.id*3+rpState.completed)%8;button('Przyjmij dostawę · $'+(350+(s.id-26)*35),()=>{rpState.delivery={to,reward:350+(s.id-26)*35};rpState.route=to})}
+  }else{
+   rpGoods.forEach((g,i)=>{button('Schowaj 1 · '+g.name,()=>{rpState.inventory[i]--;rpState.storage[i]++},rpState.inventory[i]<1);button('Odbierz 1 · '+g.name,()=>{rpState.storage[i]--;rpState.inventory[i]++},rpState.storage[i]<1||rpState.inventory.reduce((a,b)=>a+b,0)>=30)});
+  }
+  let b=document.createElement('button');b.textContent='Zamknij';b.onclick=close;list.appendChild(b);
+ };
+ draw();
+ if(s.type==='work'){let timer=setInterval(()=>{if(mode!=='rpStation'){clearInterval(timer);return}let job=rpState.jobs[s.id];if(!job)return;let el=$('#rpTimer');if(el&&job.ready<=Date.now())draw();else if(el)el.textContent='Partia w toku · '+Math.ceil((job.ready-Date.now())/1000)+' s'},500)}
+}
+function rpInteract(){if(player.car)return false;let s=rpStations.find(s=>Math.hypot(s.x-player.x,s.z-player.z)<3.6);if(!s)return false;rpState.route=null;saveRp();rpStationMenu(s);return true}
+function drawRpStation(m,s){
+ let col={work:'#65c8c0',buyer:'#e6ab60',courier:'#8bb6df',locker:'#b798cf'}[s.type],x=s.x,z=s.z;
+ m.plane(x,.26,z,4.4,4.4,'#596b70');m.box(x,.26,z-1.6,2.7,.85,1.1,'#455764');m.box(x,1.11,z-1.6,2.8,.12,1.2,col);
+ m.box(x,1.23,z-1.7,.9,.65,.16,'#334956');m.box(x,1.32,z-1.60,.72,.44,.03,col);
+ m.cylinder(x-1.6,.26,z-1.6,.07,2.5,'#72878a',8);m.sphere(x-1.6,2.85,z-1.6,.20,.20,.20,col,10,6);
+ if(rpState.route===s.id||rpState.delivery?.to===s.id)ring(m,x,z,2.5,.28,col);
+}
 function interact(){if(paused)return;
+ if(rpInteract())return;
  if(districtInteract())return;
  let near=(p,r=5)=>Math.hypot(player.x-p[0],player.z-p[1])<r;
  if(bedroomTrip&&!player.car&&player.x>522&&player.x<558&&player.z>282&&player.z<320&&near([540,290],3)){
@@ -1077,6 +1127,7 @@ function camera(dt){if(intimateScene&&intimateScene.bed){
 }
 function render(dt,t){updateProps(dt);resize();let cam=camera(dt);
  let m=new Mesh();for(const c of cars)if(distance(player,c)<(perfTier===0?48:85))drawCar(m,c);for(const p of walkers)if(distance(player,p)<(perfTier===0?28:55)){if(kneelActive(p))drawKneel(m,p,npcOutfit(p,'walker|'+p.color));else human(m,p.x,p.z,walkerYaw(p),p.phase,0,npcOutfit(p,'walker|'+p.color))}
+ for(let s of rpStations)if(distance(player,s)<65)drawRpStation(m,s);
  for(let h of districtHomes){if(Math.hypot(player.x-h.x,player.z-h.z)>65)continue;
   if(districtUnlocked.has(h.id))m.box(h.x-1.42,.25,h.z+10.55,.14,2.9,2.8,'#785e50');
   else{m.box(h.x,.25,h.z+12,2.9,2.95,.16,'#785e50');m.sphere(h.x+1.05,1.35,h.z+12.15,.10,.10,.10,'#d7b778',8,5)}
@@ -1126,6 +1177,7 @@ function updateUI(){let t=navTarget(),d=Math.round(Math.hypot(player.x-t[0],play
  const tasks=['Porozmawiaj z Martą w domu.','Znajdź przepychaczkę w łazience.','Podejdź do zlewu i użyj przepychaczki.','Dokończ naprawę odpływu kluczem.','Wróć do Marty po zapłatę.'];
  if(bedroomTrip){$('#missionTitle').textContent='Spotkanie · '+companion.name;$('#missionStep').textContent='DOM';$('#missionText').textContent='Podejdź z '+(hiredGuest>=0?'towarzyszką':'Nigolą')+' do łóżka w Domu Nocy. Naciśnij E.'}
  else if(districtState.active){let q=districtState.active;$('#missionTitle').textContent=districtTitles[q.home][q.slot];$('#missionStep').textContent='ETAP '+(q.step+1)+' / 2';$('#missionText').textContent=q.step===0?'Wejdź do domu '+homeById(q.home).name+' i naciśnij E przy terminalu.':'Przekaż wynik mieszkańcowi '+homeById(questRecipient(q)).name+'.'}
+ else if(rpGoal()){let s=rpStations[rpState.route??rpState.delivery?.to];$('#missionTitle').textContent=rpState.delivery?'Dostawa RP':'Rynek RP';$('#missionStep').textContent='PUNKT '+(s.id+1);$('#missionText').textContent='Dotrzyj do zaznaczonego punktu i naciśnij E.'}
  else if(extraJob){let names={race:'Wyścig uliczny',taxi:'Kurs taxi',photo:'Fotoreportaż'};$('#missionTitle').textContent=names[extraJob];$('#missionStep').textContent=extraJob==='race'?Math.ceil(extraTime)+' s':('PUNKT '+(extraStep+1));$('#missionText').textContent=extraJob==='race'?'Przejedź przez kolejne punkty przed końcem czasu.':extraJob==='taxi'?'Dostarcz pasażera pod wskazany adres.':'Podejdź do punktu i naciśnij E, aby zrobić zdjęcie.'}
  else if(plumbActive()){$('#missionTitle').textContent='Praca hydraulika';$('#missionStep').textContent='ETAP '+(plumb+1)+' / 5';$('#missionText').textContent=tasks[plumb]}
  else if(waypoint){$('#missionTitle').textContent=waypoint===racePoint?'Wyścig uliczny':waypoint===taxiPoint?'Kurs taxi':waypoint===photoPoint?'Fotoreportaż':waypoint===nightHouse?'Dom Nocy':waypoint===plumbPoint?'Praca hydraulika':waypoint===clubPoint?'Klub Nocne Serce':'Sklep z butami';$('#missionStep').textContent='TRASA';$('#missionText').textContent=[racePoint,taxiPoint,photoPoint].includes(waypoint)?'Dotrzyj do startu i naciśnij E.':waypoint===nightHouse?'Podążaj do Domu Nocy.':waypoint===plumbPoint?'Jedź do domu Marty i zapukaj do drzwi.':waypoint===clubPoint?'Podążaj do niebieskiego serca.':'Podążaj do różowego znacznika sklepu.'}
@@ -1218,9 +1270,12 @@ function restoreProgress(){try{let p=JSON.parse(localStorage.getItem(progressKey
 const baseDistrictMap=drawMap;
 drawMap=function(c,w,h,large=false){
  baseDistrictMap(c,w,h,large);c.save();
+ for(let s of rpStations){let x=s.x/W*w,z=s.z/D*h,r=large?4:2;c.fillStyle={work:'#65c8c0',buyer:'#e6ab60',courier:'#8bb6df',locker:'#b798cf'}[s.type];c.beginPath();c.arc(x,z,r,0,TAU);c.fill();if(large){c.font='9px system-ui';c.fillStyle='#182a36';c.fillText(String(s.id+1),x+r+1,z+3)}}
  for(let home of districtHomes){let x=home.x/W*w,z=home.z/D*h,r=large?5:2.5;c.fillStyle='#b9e8d1';c.strokeStyle='#294b47';c.lineWidth=1;c.beginPath();c.rect(x-r,z-r,r*2,r*2);c.fill();c.stroke();if(large){c.font='10px system-ui';c.fillStyle='#17382e';c.fillText(String(home.id+1),x+r+2,z+3)}}c.restore();
 };
 $('#districtBtn').onclick=()=>{if(!paused)districtJournal()};
+$('#rpBtn').onclick=()=>{if(!paused)rpJournal()};
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='v'&&!e.repeat&&!paused){e.preventDefault();e.stopImmediatePropagation();rpJournal()}},true);
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='l'&&!e.repeat&&!paused){e.preventDefault();e.stopImmediatePropagation();districtJournal()}},true);
 restoreProgress();
 if(districtState.visitBackup){let h=districtHomes.find(h=>h.name===companion.name);if(h){companion.follow=true;bedroomTrip=true}else{delete districtState.visitBackup;saveDistrict()}}

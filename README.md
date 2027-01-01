@@ -1,5 +1,16 @@
 # Grand Theft Pohno VI
 
+## Rynek RP
+
+**V** otwiera rynek i listę 36 punktów na mapie. Wybierz punkt, dotrzyj do niego i naciśnij **E**.
+
+- 18 warsztatów wytwarza fikcyjne towary w partiach. Po 15 sekundach odbierz towar.
+- 8 skupów kupuje towary po różnych cenach.
+- 6 punktów kurierskich oferuje dostawy do skupów.
+- 4 magazyny pozwalają odkładać i odbierać towary.
+
+Ekwipunek mieści 30 sztuk. Stan produkcji, magazynu i dostaw zapisuje się lokalnie w przeglądarce. Towary i produkcja są całkowicie fikcyjne. Tryb RP jest jednoosobowy.
+
 ## Dzielnica mieszkańców i historia
 
 Nowa dzielnica zawiera 16 domów, 48 zleceń i cztery rozdziały historii o zaginionych dostawach miejskiego oświetlenia.
