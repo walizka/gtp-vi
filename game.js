@@ -466,7 +466,7 @@ function toggleNpcOutfit(){
  let n=nearbyWomen().filter(n=>distance(player,n)<3).sort((a,b)=>distance(player,a)-distance(player,b))[0];
  if(!n){toast('Podejdź bliżej postaci');return}
  if(changedOutfits.has(n)){changedOutfits.delete(n);toast('F · Strój założony')}
- else{changedOutfits.add(n);toast('F · Postać zmieniła strój na bieliznę')}
+ else{changedOutfits.add(n);toast('F · Strój zdjęty')}
 }
 function kneelAmount(n){let s=kneelStates.get(n);if(!s)return 0;let t=Math.min(1,(performance.now()-s.start)/350),v=s.from+(s.to-s.from)*t;if(t===1&&s.to===0)kneelStates.delete(n);return v}
 function kneelActive(n){return kneelAmount(n)>0||kneelStates.get(n)?.to===1}
@@ -934,7 +934,7 @@ function buildHuman(m,x,z,yaw,phase,softness,variant='nigola'){let underwear=var
   else ballLocal(m,o,0,.78,.20,.038,.045,.038,skin,12,8);
   ballLocal(m,o,0,.94,.18,.041,.018,.041,'#ca8982',12,6);
   for(let side of [-1,1])ballLocal(m,o,side*.038,.87,.135,.045,.055,.05,skin,12,8);
- }else if(underwear){bareBody(m,o,skin,variant);ballLocal(m,o,0,.94,0,.31,.19,.25,'#394766');loft(m,o,[[1.21,.30,.23],[1.30,.32,.28],[1.40,.30,.22],[1.44,.22,.15]],'#394766')}else if(bare){bareBody(m,o,skin,variant)}else{ballLocal(m,o,0,.94,0,female?.265:.29,.18,.17,denim);loft(m,o,[[.99,female?.245:.27,.15],[1.10,female?.23:.27,.15],[1.28,female?.30:.35,.185],[1.43,female?.29:.36,.16],[1.48,.13,.12]],jacket)}
+ }else if(underwear){bareBody(m,o,skin,variant)}else if(bare){bareBody(m,o,skin,variant)}else{ballLocal(m,o,0,.94,0,female?.265:.29,.18,.17,denim);loft(m,o,[[.99,female?.245:.27,.15],[1.10,female?.23:.27,.15],[1.28,female?.30:.35,.185],[1.43,female?.29:.36,.16],[1.48,.13,.12]],jacket)}
  if(hero)drawTopDetails(m,o,bob);else if(!bare&&!underwear){ballLocal(m,o,0,1.27+bob,.15,.115,.22,.038,'#e5cfc0');localBox(m,o,0,1.05,.17,.022,.37,.025,'#c7a896')}
  for(let side of [-1,1]){let shoulder=[side*(female?.27:.33),1.41,0],elbow=[side*(female?.36:.42),1.17,-stride*side*.8],wrist=[side*(female?.34:.4),.96,-stride*side*1.1];if(intimateScene&&(variant==='hero'||variant==='nigola')){elbow=[side*.31,1.22,.24];wrist=[side*.24,1.30,.48]}if(!female&&danceMode&&inClub()){elbow=[side*.49,1.58+side*Math.sin(phase)*.18,0];wrist=[side*.40,1.82+side*Math.sin(phase)*.19,.08]}if((variant==='hero'&&heroArmed())||(foePose&&variant.startsWith('walker|'))){elbow=side>0?[.37,1.20,.20]:[-.27,1.18,.30];wrist=side>0?[.27,1.38,.50]:[.17,1.36,.68]}limb(m,o,shoulder,elbow,.12,.09,jacket);ballLocal(m,o,...elbow,.09,.09,.09,jacket);limb(m,o,elbow,wrist,sleeve?.075:.09,.06,sleeve||jacket);modelHand(m,o,wrist,side,skin)}
  humanHead(m,o,bob,skin,hair,female,softness,variant.startsWith('hero'));

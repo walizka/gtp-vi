@@ -51,7 +51,7 @@ Sterujesz postacią gracza od razu po uruchomieniu gry. Nigola jest osobną towa
 
 **G** zmienia pozycję najbliższej postaci w promieniu 3 metrów. Ponowne naciśnięcie przy tej samej postaci powoduje, że wstaje.
 
-**F** przełącza strój najbliższej dorosłej postaci kobiecej na bieliznę. Ponowne **F** przy tej samej postaci przywraca ubranie.
+**F** zdejmuje strój najbliższej dorosłej postaci kobiecej. Model jest stylizowany i pozbawiony szczegółów anatomicznych. Ponowne **F** przy tej samej postaci przywraca ubranie.
 
 ## Sterowanie
 
