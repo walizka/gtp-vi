@@ -428,13 +428,26 @@ function target(){return stage===0?[120,130]:stage===1?jobs[round%jobs.length].p
 const houseGuests=[{x:532,z:297,yaw:1.4,name:'Nina',age:27},{x:541,z:300,yaw:2.7,name:'Ewa',age:30},{x:549,z:296,yaw:4,name:'Sara',age:28}];
 let hiredGuest=-1,previousCompanion=null;
 const kneelStates=new Map(),districtResidents=new Map(districtHomes.map(h=>[h.id,{x:h.x-3,z:h.z-1,yaw:Math.PI,name:h.name}]));
+const changedOutfits=new Set();
+function nearbyWomen(){
+ let list=[...(!companion.inside?[companion]:[]),...houseGuests.filter((n,i)=>i!==hiredGuest),...nightlife,...districtResidents.values(),tenant,...walkers.filter(p=>parseInt(p.color.slice(1,3),16)%2===0)];
+ if(districtState.visitBackup)for(let h of districtHomes)if(h.name===companion.name)list=list.filter(n=>n!==districtResidents.get(h.id));
+ return list;
+}
+function npcOutfit(n,variant){return changedOutfits.has(n)?'underwear|'+variant:variant}
+function toggleNpcOutfit(){
+ if(player.car||intimateScene)return;
+ let n=nearbyWomen().filter(n=>distance(player,n)<3).sort((a,b)=>distance(player,a)-distance(player,b))[0];
+ if(!n){toast('Podejdź bliżej postaci');return}
+ if(changedOutfits.has(n)){changedOutfits.delete(n);toast('F · Strój założony')}
+ else{changedOutfits.add(n);toast('F · Postać zmieniła strój na bieliznę')}
+}
 function kneelAmount(n){let s=kneelStates.get(n);if(!s)return 0;let t=Math.min(1,(performance.now()-s.start)/350),v=s.from+(s.to-s.from)*t;if(t===1&&s.to===0)kneelStates.delete(n);return v}
 function kneelActive(n){return kneelAmount(n)>0||kneelStates.get(n)?.to===1}
 function walkerYaw(p){return p.horizontal?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?0:Math.PI)}
 function toggleKneel(){
  if(player.car||intimateScene)return false;
- let candidates=[...(!companion.inside?[companion]:[]),...houseGuests.filter((n,i)=>i!==hiredGuest),...nightlife,...districtResidents.values(),tenant,...walkers.filter(p=>parseInt(p.color.slice(1,3),16)%2===0)];
- if(districtState.visitBackup){for(let h of districtHomes)if(h.name===companion.name)candidates=candidates.filter(n=>n!==districtResidents.get(h.id))}
+ let candidates=nearbyWomen();
  let target=candidates.filter(n=>distance(player,n)<3).sort((a,b)=>distance(player,a)-distance(player,b))[0];
  if(!target){toast('Podejdź bliżej postaci');return false}
  let from=kneelAmount(target),to=kneelStates.get(target)?.to===1?0:1;
@@ -817,17 +830,17 @@ function modelHand(m,o,wrist,side,skin){
  }
  limb(m,o,[x-side*.045,y-.035,z+.01],[x-side*.075,y-.09,z+.035],.023,.015,skin);
 }
-function buildHuman(m,x,z,yaw,phase,softness,variant='nigola'){let o={x,z,yaw},female=variant!=='hero'&&(!variant.startsWith('walker|')||parseInt(variant.slice(8,10),16)%2===0),stride=Math.sin(phase)*.24,bob=phase?Math.abs(Math.cos(phase))*.035:0,skin=variant==='hostess1'?'#ad795f':variant==='hostess2'?'#e1b095':female?'#d8a384':'#ba886c',denim='#3e536b',jacket=variant.startsWith('walker|')?variant.slice(7):variant==='tenant'?'#d09a69':female?'#9e526c':'#526d83',hair=variant==='hostess1'?'#292329':variant==='hostess2'?'#765039':female?'#382b29':'#332d29',boot=female?'#d5a48b':shoeColor(),bare=variant.startsWith('hostess')||(variant==='tenant'&&(plumb===2||plumb===3)&&inPipeHouse()&&Math.hypot(player.x-407,player.z-288)<8);if(bare){denim=skin;jacket=skin;boot=skin}m.plane(x,.071,z,.75,.9,'#536260');
+function buildHuman(m,x,z,yaw,phase,softness,variant='nigola'){let underwear=variant.startsWith('underwear|');if(underwear)variant=variant.slice(10);let o={x,z,yaw},female=variant!=='hero'&&(!variant.startsWith('walker|')||parseInt(variant.slice(8,10),16)%2===0),stride=Math.sin(phase)*.24,bob=phase?Math.abs(Math.cos(phase))*.035:0,skin=variant==='hostess1'?'#ad795f':variant==='hostess2'?'#e1b095':female?'#d8a384':'#ba886c',denim='#3e536b',jacket=variant.startsWith('walker|')?variant.slice(7):variant==='tenant'?'#d09a69':female?'#9e526c':'#526d83',hair=variant==='hostess1'?'#292329':variant==='hostess2'?'#765039':female?'#382b29':'#332d29',boot=female?'#d5a48b':shoeColor(),bare=variant.startsWith('hostess')||(variant==='tenant'&&(plumb===2||plumb===3)&&inPipeHouse()&&Math.hypot(player.x-407,player.z-288)<8);if(underwear){bare=false;denim=skin;jacket=skin;boot=skin}else if(variant.startsWith('hostess')&&!intimateScene){bare=false}if(bare){denim=skin;jacket=skin;boot=skin}m.plane(x,.071,z,.75,.9,'#536260');
  if(variant==='heroBare'){female=false;bare=true;skin='#ba886c';denim=skin;jacket=skin;boot=skin}
- for(let side of [-1,1]){let step=stride*side,hip=[side*.145,.94,0],knee=[side*.145,.52,step*.55],ankle=[side*.145,.17,step];limb(m,o,hip,knee,.14,.105,denim);limb(m,o,knee,ankle,.105,.073,denim);ballLocal(m,o,...knee,.103,.105,.103,denim,9,5);if(bare){ballLocal(m,o,side*.145,.105,step+.065,.085,.075,.19,skin)}else{ballLocal(m,o,side*.145,.10,step+.07,.11,.07,.235,'#e1d7c7');ballLocal(m,o,side*.145,.16,step+.065,.103,.11,.215,boot)}if(!bare&&!female&&shoe==='boot')ballLocal(m,o,side*.145,.23,step-.04,.088,.16,.09,boot);if(!bare&&!female&&shoe==='sand')localBox(m,o,side*.145,.22,step+.12,.20,.035,.075,'#e1c2a8')}
+ for(let side of [-1,1]){let step=stride*side,hip=[side*.145,.94,0],knee=[side*.145,.52,step*.55],ankle=[side*.145,.17,step];limb(m,o,hip,knee,.14,.105,denim);limb(m,o,knee,ankle,.105,.073,denim);ballLocal(m,o,...knee,.103,.105,.103,denim,9,5);if(bare||underwear){ballLocal(m,o,side*.145,.105,step+.065,.085,.075,.19,skin)}else{ballLocal(m,o,side*.145,.10,step+.07,.11,.07,.235,'#e1d7c7');ballLocal(m,o,side*.145,.16,step+.065,.103,.11,.215,boot)}if(!bare&&!female&&shoe==='boot')ballLocal(m,o,side*.145,.23,step-.04,.088,.16,.09,boot);if(!bare&&!female&&shoe==='sand')localBox(m,o,side*.145,.22,step+.12,.20,.035,.075,'#e1c2a8')}
  if(variant==='heroBare'){ballLocal(m,o,0,.94,0,.29,.18,.17,skin);loft(m,o,[[.99,.27,.15],[1.10,.27,.15],[1.28,.35,.185],[1.43,.36,.16],[1.48,.13,.12]],skin);
   limb(m,o,[0,.95,.15],avatarPose?[0,.99,.32]:[0,.78,.20],.048,.038,skin);
   if(avatarPose)ballLocal(m,o,0,.99,.32,.038,.038,.045,skin,12,8);
   else ballLocal(m,o,0,.78,.20,.038,.045,.038,skin,12,8);
   ballLocal(m,o,0,.94,.18,.041,.018,.041,'#ca8982',12,6);
   for(let side of [-1,1])ballLocal(m,o,side*.038,.87,.135,.045,.055,.05,skin,12,8);
- }else if(bare){bareBody(m,o,skin,variant)}else{ballLocal(m,o,0,.94,0,female?.265:.29,.18,.17,denim);loft(m,o,[[.99,female?.245:.27,.15],[1.10,female?.23:.27,.15],[1.28,female?.30:.35,.185],[1.43,female?.29:.36,.16],[1.48,.13,.12]],jacket)}
- if(!bare){ballLocal(m,o,0,1.27+bob,.15,.115,.22,.038,'#e5cfc0');localBox(m,o,0,1.05,.17,.022,.37,.025,'#c7a896')}
+ }else if(underwear){bareBody(m,o,skin,variant);ballLocal(m,o,0,.94,0,.31,.19,.25,'#394766');loft(m,o,[[1.21,.30,.23],[1.30,.32,.28],[1.40,.30,.22],[1.44,.22,.15]],'#394766')}else if(bare){bareBody(m,o,skin,variant)}else{ballLocal(m,o,0,.94,0,female?.265:.29,.18,.17,denim);loft(m,o,[[.99,female?.245:.27,.15],[1.10,female?.23:.27,.15],[1.28,female?.30:.35,.185],[1.43,female?.29:.36,.16],[1.48,.13,.12]],jacket)}
+ if(!bare&&!underwear){ballLocal(m,o,0,1.27+bob,.15,.115,.22,.038,'#e5cfc0');localBox(m,o,0,1.05,.17,.022,.37,.025,'#c7a896')}
  for(let side of [-1,1]){let shoulder=[side*(female?.27:.33),1.41,0],elbow=[side*(female?.36:.42),1.17,-stride*side*.8],wrist=[side*(female?.34:.4),.96,-stride*side*1.1];if(intimateScene&&(variant==='hero'||variant==='nigola')){elbow=[side*.31,1.22,.24];wrist=[side*.24,1.30,.48]}if(!female&&danceMode&&inClub()){elbow=[side*.49,1.58+side*Math.sin(phase)*.18,0];wrist=[side*.40,1.82+side*Math.sin(phase)*.19,.08]}limb(m,o,shoulder,elbow,.12,.09,jacket);ballLocal(m,o,...elbow,.09,.09,.09,jacket);limb(m,o,elbow,wrist,.09,.06,jacket);modelHand(m,o,wrist,side,skin)}
  humanHead(m,o,bob,skin,hair,female,softness);
 }
@@ -1063,18 +1076,18 @@ function camera(dt){if(intimateScene&&intimateScene.bed){
  return {eye:camEye,at:[tx+sx*(driving?2.4:.35)+sz*shoulder,driving?1.15:1.28,tz+sz*(driving?2.4:.35)-sx*shoulder]};
 }
 function render(dt,t){updateProps(dt);resize();let cam=camera(dt);
- let m=new Mesh();for(const c of cars)if(distance(player,c)<(perfTier===0?48:85))drawCar(m,c);for(const p of walkers)if(distance(player,p)<(perfTier===0?28:55)){if(kneelActive(p))drawKneel(m,p,'walker|'+p.color);else drawPerson(m,p.x,p.z,walkerYaw(p),p.color,p.phase)}
+ let m=new Mesh();for(const c of cars)if(distance(player,c)<(perfTier===0?48:85))drawCar(m,c);for(const p of walkers)if(distance(player,p)<(perfTier===0?28:55)){if(kneelActive(p))drawKneel(m,p,npcOutfit(p,'walker|'+p.color));else human(m,p.x,p.z,walkerYaw(p),p.phase,0,npcOutfit(p,'walker|'+p.color))}
  for(let h of districtHomes){if(Math.hypot(player.x-h.x,player.z-h.z)>65)continue;
   if(districtUnlocked.has(h.id))m.box(h.x-1.42,.25,h.z+10.55,.14,2.9,2.8,'#785e50');
   else{m.box(h.x,.25,h.z+12,2.9,2.95,.16,'#785e50');m.sphere(h.x+1.05,1.35,h.z+12.15,.10,.10,.10,'#d7b778',8,5)}
-  if(!districtState.visitBackup||companion.name!==h.name){let n=districtResidents.get(h.id);if(kneelActive(n))drawKneel(m,n,'nigola');else human(m,n.x,n.z,n.yaw,0,0,'nigola')}
+  if(!districtState.visitBackup||companion.name!==h.name){let n=districtResidents.get(h.id);if(kneelActive(n))drawKneel(m,n,npcOutfit(n,'nigola'));else human(m,n.x,n.z,n.yaw,0,0,npcOutfit(n,'nigola'))}
   let q=districtState.active;if(q&&q.step===0&&q.home===h.id){m.cylinder(h.x+5,1.6,h.z-5,.12,.65,'#efbb69',10);m.sphere(h.x+5,2.4,h.z-5,.17,.17,.17,'#efbb69',10,6)}
  }
  if(Math.hypot(player.x-300,player.z-179)<(perfTier===0?38:80)){for(let i=0;i<3;i++){let px=[278,300,322][i],a=t/1000*.62+i;performer(m,px+Math.cos(a)*1.1,159+Math.sin(a)*1.1,-a,t/1000,i)}}
- if(Math.hypot(player.x-420,player.z-302)<45){if(plumb<3){if(mode==='repair'){for(let k=0;k<8;k++){let a=t/260+k*2.4,rr=.15+(k%4)*.16;m.sphere(407+Math.cos(a)*rr,1.38+Math.abs(Math.sin(a*1.7))*.26,285.5+Math.sin(a)*rr,.025,.045,.025,'#a8cbd1',6,3)}}m.plane(407,1.335,285.5,2.4,1.65,'#709a9e');for(let j=0;j<3;j++){let rr=.14+((t/1000*.35+j/3)%1)*.52;ring(m,407,285.5,rr,1.35,'#9db9b6')}}if(kneelActive(tenant))drawKneel(m,tenant,'tenant');else human(m,tenant.x,tenant.z,tenant.yaw,tenant.phase,0,'tenant');if(plumb<2)plungerModel(m,437,299)}
- if(Math.hypot(player.x-540,player.z-301)<35){for(let i=0;i<houseGuests.length;i++){if(i===hiredGuest)continue;let n=houseGuests[i];if(kneelActive(n))drawKneel(m,n,'hostess'+i);else human(m,n.x,n.z,n.yaw,0,0,'hostess'+i)}}
- for(const n of nightlife)if(distance(player,n)<30){if(kneelActive(n))drawKneel(m,n,'nigola');else drawNight(m,n,t/1000)}
- if(!intimateScene&&!companion.inside&&distance(player,companion)<45){let variant=hiredGuest>=0?'hostess'+hiredGuest:'nigola';if(kneelActive(companion))drawKneel(m,companion,variant);else human(m,companion.x,companion.z,companion.yaw,companion.phase,companion.soft,variant)}
+ if(Math.hypot(player.x-420,player.z-302)<45){if(plumb<3){if(mode==='repair'){for(let k=0;k<8;k++){let a=t/260+k*2.4,rr=.15+(k%4)*.16;m.sphere(407+Math.cos(a)*rr,1.38+Math.abs(Math.sin(a*1.7))*.26,285.5+Math.sin(a)*rr,.025,.045,.025,'#a8cbd1',6,3)}}m.plane(407,1.335,285.5,2.4,1.65,'#709a9e');for(let j=0;j<3;j++){let rr=.14+((t/1000*.35+j/3)%1)*.52;ring(m,407,285.5,rr,1.35,'#9db9b6')}}if(kneelActive(tenant))drawKneel(m,tenant,npcOutfit(tenant,'tenant'));else human(m,tenant.x,tenant.z,tenant.yaw,tenant.phase,0,npcOutfit(tenant,'tenant'));if(plumb<2)plungerModel(m,437,299)}
+ if(Math.hypot(player.x-540,player.z-301)<35){for(let i=0;i<houseGuests.length;i++){if(i===hiredGuest)continue;let n=houseGuests[i];if(kneelActive(n))drawKneel(m,n,npcOutfit(n,'hostess'+i));else human(m,n.x,n.z,n.yaw,0,0,npcOutfit(n,'hostess'+i))}}
+ for(const n of nightlife)if(distance(player,n)<30){if(kneelActive(n))drawKneel(m,n,npcOutfit(n,'nigola'));else if(changedOutfits.has(n))human(m,n.x,n.z,Math.PI,0,0,npcOutfit(n,'nigola'));else drawNight(m,n,t/1000)}
+ if(!intimateScene&&!companion.inside&&distance(player,companion)<45){let variant=hiredGuest>=0?'hostess'+hiredGuest:'nigola';if(kneelActive(companion))drawKneel(m,companion,npcOutfit(companion,variant));else human(m,companion.x,companion.z,companion.yaw,companion.phase,companion.soft,npcOutfit(companion,variant))}
  if(intimateScene&&intimateScene.bed){
   if(intimateScene.pose===1){bedEmbrace(m,t/1000);drawBedPlayer(m,!intimateScene.third)}
   else{seatedCompanion(m,intimateScene.pose);seatedBedPlayer(m,intimateScene.pose)}
@@ -1131,6 +1144,7 @@ function finishBed(){if(!intimateScene||!intimateScene.bed)return;
  clearTimeout(intimateScene.timer);intimateScene.layer.remove();if(intimateScene.controls)intimateScene.controls.remove();if(intimateScene.curtain)intimateScene.curtain.remove();intimateScene=null;bedroomTrip=false;intimateMoments++;clock+=60;player.x=540;player.z=294;player.yaw=0;cameraYaw=0;camEye=[540,2.9,288.3];companion.x=543;companion.z=294;companion.inside=false;returnGuest();mode='';close();saveProgress();toast('Odpoczęliście razem w łóżku')}
  function close(){if(mode==='bedScene'){finishBed();return}paused=false;mode='';$('#overlay').classList.add('hidden');$('#overlay').classList.remove('repair-mode');keys={}}
 document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();
+ if(k==='f'&&!e.repeat&&!paused){e.preventDefault();toggleNpcOutfit();return}
  if(k==='k'&&!e.repeat&&!paused){e.preventDefault();toggleWater();return}
  if(k==='o'&&!e.repeat&&!paused){e.preventDefault();startStream();return}
  if(k==='h'&&!e.repeat&&(mode===''||mode==='help')){e.preventDefault();if(mode==='help')close();else showBindings();return}
