@@ -17,7 +17,9 @@ Otwórz `index.html` w przeglądarce z obsługą WebGL. Gra działa lokalnie i n
 
 ## Nigola
 
-Grywalna bohaterka Nigola ma animowany chód, ruch włosów i wybierane buty. W sklepie można kupić i założyć modele. Na mapie sklep oznacza czarny but na różowym tle.
+Sterujesz postacią gracza od razu po uruchomieniu gry. Nigola jest osobną towarzyszką. W sklepie możesz kupić i założyć buty. Na mapie sklep oznacza czarny but na różowym tle.
+
+**G** zmienia pozycję najbliższej postaci w promieniu 3 metrów. Ponowne naciśnięcie przy tej samej postaci powoduje, że wstaje.
 
 ## Sterowanie
 
@@ -34,7 +36,7 @@ Złote punkty oznaczają cele dostaw. Różowy znacznik prowadzi do sklepu. Wers
 
 ## Nigola i sklep
 
-Nigola jest dorosłą towarzyszką postaci gracza. Podąża za nią i może jechać samochodem. **N** otwiera rozmowę z Nigolą w pobliżu lub przywołuje ją. W rozmowie można poprosić ją, by została. Sklep ma półki, pudełka i stoły ekspozycyjne. Wybierz różową ikonę na mapie, a w sklepie naciśnij **E**, by obejrzeć i kupić buty.
+Nigola jest dorosłą towarzyszką postaci gracza. Podąża za nią i może jechać samochodem. Podejdź do Nigoli i naciśnij **E**, aby porozmawiać. **B** pozwala poprosić ją o podążanie. Sklep ma półki, pudełka i stoły ekspozycyjne. Wybierz różową ikonę na mapie, a w sklepie naciśnij **E**, by obejrzeć i kupić buty.
 
 ## Klub Nocne Serce
 

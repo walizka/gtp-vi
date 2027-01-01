@@ -256,7 +256,7 @@ function nearCompanion(){return !companion.inside&&Math.hypot(companion.x-player
 const nightlife=[{x:274,z:223,name:'Maja',age:26,col:'#a45b83'},{x:289,z:224,name:'Ada',age:29,col:'#6f79a9'},{x:310,z:224,name:'Lena',age:25,col:'#a46b55'},{x:326,z:223,name:'Iga',age:31,col:'#685a89'}];
 let selectedNight=null;
 function nearNight(){return nightlife.find(n=>Math.hypot(n.x-player.x,n.z-player.z)<2.7)}
-let player={x:118,z:125,yaw:0,car:null,name:'Nigola'},cameraYaw=0,camEye=[118,3,119.3],keys={},paused=false,mode='',cash=250,stage=0,round=0,clock=18*60+40,toastTimer,uiTick=0,anim=0,last=performance.now();
+let player={x:118,z:125,yaw:0,car:null,name:'Gracz'},cameraYaw=0,camEye=[118,3,119.3],keys={},paused=false,mode='',cash=250,stage=0,round=0,clock=18*60+40,toastTimer,uiTick=0,anim=0,last=performance.now();
 let playerUndressed=false;try{playerUndressed=localStorage.getItem('neon-undressed')==='true'}catch{}
 let firstPerson=false;
 let streamUntil=0,streamStart=0;
@@ -427,17 +427,23 @@ const jobs=[{pickup:[360,240],drop:[720,480]},{pickup:[240,600],drop:[960,720]},
 function target(){return stage===0?[120,130]:stage===1?jobs[round%jobs.length].pickup:jobs[round%jobs.length].drop}
 const houseGuests=[{x:532,z:297,yaw:1.4,name:'Nina',age:27},{x:541,z:300,yaw:2.7,name:'Ewa',age:30},{x:549,z:296,yaw:4,name:'Sara',age:28}];
 let hiredGuest=-1,previousCompanion=null;
-let kneelingTarget=null,kneelChange=0;
+const kneelStates=new Map(),districtResidents=new Map(districtHomes.map(h=>[h.id,{x:h.x-3,z:h.z-1,yaw:Math.PI,name:h.name}]));
+function kneelAmount(n){let s=kneelStates.get(n);if(!s)return 0;let t=Math.min(1,(performance.now()-s.start)/350),v=s.from+(s.to-s.from)*t;if(t===1&&s.to===0)kneelStates.delete(n);return v}
+function kneelActive(n){return kneelAmount(n)>0||kneelStates.get(n)?.to===1}
+function walkerYaw(p){return p.horizontal?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?0:Math.PI)}
 function toggleKneel(){
- if(kneelingTarget){kneelingTarget=null;kneelChange=performance.now();toast('Postać wstaje');return true}
- let candidates=[companion,...houseGuests.filter((n,i)=>i!==hiredGuest),...nightlife].filter(n=>n!==companion||!companion.inside);
+ if(player.car||intimateScene)return false;
+ let candidates=[...(!companion.inside?[companion]:[]),...houseGuests.filter((n,i)=>i!==hiredGuest),...nightlife,...districtResidents.values(),tenant,...walkers.filter(p=>parseInt(p.color.slice(1,3),16)%2===0)];
+ if(districtState.visitBackup){for(let h of districtHomes)if(h.name===companion.name)candidates=candidates.filter(n=>n!==districtResidents.get(h.id))}
  let target=candidates.filter(n=>distance(player,n)<3).sort((a,b)=>distance(player,a)-distance(player,b))[0];
- if(!target)return false;
- kneelingTarget=target;kneelChange=performance.now();toast('G · Wstań');return true;
+ if(!target){toast('Podejdź bliżej postaci');return false}
+ let from=kneelAmount(target),to=kneelStates.get(target)?.to===1?0:1;
+ if(walkers.includes(target))target.yaw=walkerYaw(target);
+ kneelStates.set(target,{from,to,start:performance.now()});toast(to?'G · Postać kuca':'G · Postać wstaje');return true;
 }
 function drawKneel(m,n,variant,phase=0,soft=0){
  let start=m.data.length;human(m,n.x,n.z,n.yaw??Math.PI,phase,soft,variant);
- let amount=n===kneelingTarget?Math.min(1,(performance.now()-kneelChange)/450):0;
+ let amount=kneelAmount(n);
  if(!amount)return;
  let yaw=n.yaw??Math.PI,c=Math.cos(yaw),s=Math.sin(yaw);
  for(let i=start;i<m.data.length;i+=10){
@@ -723,13 +729,14 @@ function update(dt){if(paused){if(mode==='repair')updateTenant(dt);if(mode==='be
   }else c.wait=0;
  }
  for(const p of walkers){
+ if(kneelActive(p))continue;
  let nx=p.x+(p.horizontal?p.dir*dt*.85:0),nz=p.z+(!p.horizontal?p.dir*dt*.85:0);
  if(blocked(nx,nz,.25)||footCarBlocked(nx,nz,.26)||nx<5||nx>W-5||nz<5||nz>D-5)p.dir*=-1;
  else{p.x=nx;p.z=nz;p.phase+=dt*4}
  }
  // Follow around obstacles and settle beside the player.
  if(companion.inside&&player.car){companion.x=player.x;companion.z=player.z;companion.yaw=player.yaw}
- else if(companion.follow&&!player.car&&kneelingTarget!==companion){let tx=player.x-Math.sin(player.yaw)*2.1-Math.cos(player.yaw)*1.15,tz=player.z-Math.cos(player.yaw)*2.1+Math.sin(player.yaw)*1.15,dx=tx-companion.x,dz=tz-companion.z,d=Math.hypot(dx,dz);if(d>50){companion.x=tx;companion.z=tz;d=0}if(d>.55){let speed=Math.min(d/dt,5.7),mx=dx/d*speed*dt,mz=dz/d*speed*dt;if(move(companion,mx,mz,.32)){let ax=-mz,az=mx;move(companion,ax,az,.32)}companion.yaw+=angleDiff(companion.yaw,Math.atan2(dx,dz))*Math.min(1,dt*8);companion.phase+=dt*9}else companion.phase=0}
+ else if(companion.follow&&!player.car&&!kneelActive(companion)){let tx=player.x-Math.sin(player.yaw)*2.1-Math.cos(player.yaw)*1.15,tz=player.z-Math.cos(player.yaw)*2.1+Math.sin(player.yaw)*1.15,dx=tx-companion.x,dz=tz-companion.z,d=Math.hypot(dx,dz);if(d>50){companion.x=tx;companion.z=tz;d=0}if(d>.55){let speed=Math.min(d/dt,5.7),mx=dx/d*speed*dt,mz=dz/d*speed*dt;if(move(companion,mx,mz,.32)){let ax=-mz,az=mx;move(companion,ax,az,.32)}companion.yaw+=angleDiff(companion.yaw,Math.atan2(dx,dz))*Math.min(1,dt*8);companion.phase+=dt*9}else companion.phase=0}
  let cf=companion.phase?Math.sin(companion.phase)*2:0;companion.vel+=(cf-18*companion.soft-7*companion.vel)*dt;companion.soft+=companion.vel*dt;
  if(extraJob){if(extraJob==='race'){extraTime-=dt;if(extraTime<=0){extraJob=null;extraStep=0;extraTime=0;toast('Czas minął. Spróbuj ponownie przy starcie.');saveProgress()}}if(extraJob&&extraJob!=='photo'&&player.car){let t=extraTarget();if(Math.hypot(player.x-t[0],player.z-t[1])<5)advanceExtra()}}
  updateTenant(dt);let turn=angleDiff(previousYaw,player.yaw)/Math.max(dt,.001);previousYaw=player.yaw;let force=Math.max(-8,Math.min(8,-turn*.65+(anim?Math.sin(anim)*.8:0)));soft.v+=(force-18*soft.x-7*soft.v)*dt;soft.x=Math.max(-.55,Math.min(.55,soft.x+soft.v*dt));
@@ -826,7 +833,7 @@ function buildHuman(m,x,z,yaw,phase,softness,variant='nigola'){let o={x,z,yaw},f
 }
 
 const tenant={x:418,z:312,yaw:Math.PI,phase:0};
-function updateTenant(dt){let tx=418,tz=312;if((plumb===2||plumb===3)&&inPipeHouse()){tx=player.x-Math.sin(player.yaw)*1.8+Math.cos(player.yaw)*.65;tz=player.z-Math.cos(player.yaw)*1.8-Math.sin(player.yaw)*.65;if(blocked(tx,tz,.3)){tx=player.x+Math.cos(player.yaw)*1.8;tz=player.z-Math.sin(player.yaw)*1.8}}
+function updateTenant(dt){if(kneelActive(tenant))return;let tx=418,tz=312;if((plumb===2||plumb===3)&&inPipeHouse()){tx=player.x-Math.sin(player.yaw)*1.8+Math.cos(player.yaw)*.65;tz=player.z-Math.cos(player.yaw)*1.8-Math.sin(player.yaw)*.65;if(blocked(tx,tz,.3)){tx=player.x+Math.cos(player.yaw)*1.8;tz=player.z-Math.sin(player.yaw)*1.8}}
  let dx=tx-tenant.x,dz=tz-tenant.z,d=Math.hypot(dx,dz);if(d>.5){let v=Math.min(d,dt*2);move(tenant,dx/d*v,dz/d*v,.3);tenant.yaw+=angleDiff(tenant.yaw,Math.atan2(dx,dz))*Math.min(1,dt*6);tenant.phase+=dt*8}else tenant.phase=0;
 }
 const humanCache=new Map();
@@ -1056,18 +1063,18 @@ function camera(dt){if(intimateScene&&intimateScene.bed){
  return {eye:camEye,at:[tx+sx*(driving?2.4:.35)+sz*shoulder,driving?1.15:1.28,tz+sz*(driving?2.4:.35)-sx*shoulder]};
 }
 function render(dt,t){updateProps(dt);resize();let cam=camera(dt);
- let m=new Mesh();for(const c of cars)if(distance(player,c)<(perfTier===0?48:85))drawCar(m,c);for(const p of walkers)if(distance(player,p)<(perfTier===0?28:55))drawPerson(m,p.x,p.z,p.horizontal?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?0:Math.PI),p.color,p.phase);
+ let m=new Mesh();for(const c of cars)if(distance(player,c)<(perfTier===0?48:85))drawCar(m,c);for(const p of walkers)if(distance(player,p)<(perfTier===0?28:55)){if(kneelActive(p))drawKneel(m,p,'walker|'+p.color);else drawPerson(m,p.x,p.z,walkerYaw(p),p.color,p.phase)}
  for(let h of districtHomes){if(Math.hypot(player.x-h.x,player.z-h.z)>65)continue;
   if(districtUnlocked.has(h.id))m.box(h.x-1.42,.25,h.z+10.55,.14,2.9,2.8,'#785e50');
   else{m.box(h.x,.25,h.z+12,2.9,2.95,.16,'#785e50');m.sphere(h.x+1.05,1.35,h.z+12.15,.10,.10,.10,'#d7b778',8,5)}
-  if(!districtState.visitBackup||companion.name!==h.name)human(m,h.x-3,h.z-1,Math.PI,0,0,'nigola');
+  if(!districtState.visitBackup||companion.name!==h.name){let n=districtResidents.get(h.id);if(kneelActive(n))drawKneel(m,n,'nigola');else human(m,n.x,n.z,n.yaw,0,0,'nigola')}
   let q=districtState.active;if(q&&q.step===0&&q.home===h.id){m.cylinder(h.x+5,1.6,h.z-5,.12,.65,'#efbb69',10);m.sphere(h.x+5,2.4,h.z-5,.17,.17,.17,'#efbb69',10,6)}
  }
  if(Math.hypot(player.x-300,player.z-179)<(perfTier===0?38:80)){for(let i=0;i<3;i++){let px=[278,300,322][i],a=t/1000*.62+i;performer(m,px+Math.cos(a)*1.1,159+Math.sin(a)*1.1,-a,t/1000,i)}}
- if(Math.hypot(player.x-420,player.z-302)<45){if(plumb<3){if(mode==='repair'){for(let k=0;k<8;k++){let a=t/260+k*2.4,rr=.15+(k%4)*.16;m.sphere(407+Math.cos(a)*rr,1.38+Math.abs(Math.sin(a*1.7))*.26,285.5+Math.sin(a)*rr,.025,.045,.025,'#a8cbd1',6,3)}}m.plane(407,1.335,285.5,2.4,1.65,'#709a9e');for(let j=0;j<3;j++){let rr=.14+((t/1000*.35+j/3)%1)*.52;ring(m,407,285.5,rr,1.35,'#9db9b6')}}human(m,tenant.x,tenant.z,tenant.yaw,tenant.phase,0,'tenant');if(plumb<2)plungerModel(m,437,299)}
- if(Math.hypot(player.x-540,player.z-301)<35){for(let i=0;i<houseGuests.length;i++){if(i===hiredGuest)continue;let n=houseGuests[i];if(n===kneelingTarget)drawKneel(m,n,'hostess'+i);else human(m,n.x,n.z,n.yaw,0,0,'hostess'+i)}}
- for(const n of nightlife)if(distance(player,n)<30){if(n===kneelingTarget)drawKneel(m,n,'walker|'+n.col);else drawNight(m,n,t/1000)}
- if(!intimateScene&&!companion.inside&&distance(player,companion)<45){let variant=hiredGuest>=0?'hostess'+hiredGuest:'nigola';if(companion===kneelingTarget)drawKneel(m,companion,variant);else human(m,companion.x,companion.z,companion.yaw,companion.phase,companion.soft,variant)}
+ if(Math.hypot(player.x-420,player.z-302)<45){if(plumb<3){if(mode==='repair'){for(let k=0;k<8;k++){let a=t/260+k*2.4,rr=.15+(k%4)*.16;m.sphere(407+Math.cos(a)*rr,1.38+Math.abs(Math.sin(a*1.7))*.26,285.5+Math.sin(a)*rr,.025,.045,.025,'#a8cbd1',6,3)}}m.plane(407,1.335,285.5,2.4,1.65,'#709a9e');for(let j=0;j<3;j++){let rr=.14+((t/1000*.35+j/3)%1)*.52;ring(m,407,285.5,rr,1.35,'#9db9b6')}}if(kneelActive(tenant))drawKneel(m,tenant,'tenant');else human(m,tenant.x,tenant.z,tenant.yaw,tenant.phase,0,'tenant');if(plumb<2)plungerModel(m,437,299)}
+ if(Math.hypot(player.x-540,player.z-301)<35){for(let i=0;i<houseGuests.length;i++){if(i===hiredGuest)continue;let n=houseGuests[i];if(kneelActive(n))drawKneel(m,n,'hostess'+i);else human(m,n.x,n.z,n.yaw,0,0,'hostess'+i)}}
+ for(const n of nightlife)if(distance(player,n)<30){if(kneelActive(n))drawKneel(m,n,'nigola');else drawNight(m,n,t/1000)}
+ if(!intimateScene&&!companion.inside&&distance(player,companion)<45){let variant=hiredGuest>=0?'hostess'+hiredGuest:'nigola';if(kneelActive(companion))drawKneel(m,companion,variant);else human(m,companion.x,companion.z,companion.yaw,companion.phase,companion.soft,variant)}
  if(intimateScene&&intimateScene.bed){
   if(intimateScene.pose===1){bedEmbrace(m,t/1000);drawBedPlayer(m,!intimateScene.third)}
   else{seatedCompanion(m,intimateScene.pose);seatedBedPlayer(m,intimateScene.pose)}
