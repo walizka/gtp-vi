@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101c2a">
+<title>Grand Theft Pohno VI — 2D</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Mapa miasta"></canvas>
+<div class="hud">
+  <div class="brand"><div class="brand-icon">N<span>✦</span></div><div><strong>GRAND THEFT POHNO VI</strong><small>OPEN WORLD / 08</small></div></div>
+  <div class="top-right"><div class="clock"><span>◷</span><b id="time">18:40</b></div><div class="cash"><small>SALDO</small><b id="cash">$ 0</b></div><button id="helpBtn" aria-label="Pomoc">?</button></div>
+  <div class="mission"><div class="mission-label"><i></i> AKTUALNE ZADANIE</div><strong id="missionTitle">Pierwszy kurs</strong><p id="missionText">Wsiądź do samochodu stojącego obok.</p><div class="mission-foot"><span id="distance">0 m</span><span id="missionStep">ETAP 1 / 3</span></div></div>
+  <div class="minimap"><div class="map-title"><span>◈</span> MAPA MIASTA <button id="mapBtn" title="Otwórz mapę">M</button></div><canvas id="mini" width="230" height="170"></canvas><div class="map-key"><i></i> Cel zadania <b>▲</b> Ty</div></div>
+  <div class="speed" id="speedBox"><div class="speed-label" id="vehicleLabel">PIESZO</div><div class="speed-num"><b id="speed">0</b><span>KM/H</span></div><div class="speed-track"><i id="speedBar"></i></div></div>
+  <div class="controls"><span><kbd>WASD</kbd> ruch</span><span><kbd>E</kbd> pojazd</span><span><kbd>SHIFT</kbd> bieg</span><span><kbd>M</kbd> mapa</span></div>
+  <div class="prompt" id="prompt"></div><div class="toast" id="toast" aria-live="polite"></div>
+</div>
+<div id="overlay" class="overlay hidden"><section class="dialog" id="dialog"><button id="close" aria-label="Zamknij">×</button><div id="dialogBody"></div></section></div>
+<div class="touch" id="touch"><div class="pad"><button data-key="w">▲</button><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div><button class="touch-action" data-key="e">E</button></div>
+<script src="game.js"></script>
+</body></html>
