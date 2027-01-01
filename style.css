@@ -25,3 +25,37 @@
 .district-btn{position:fixed;top:76px;right:16px;z-index:5;background:#172b38;color:#a6eee0;border:1px solid #41616c;border-radius:10px;padding:8px 12px;cursor:pointer;font:600 13px system-ui}
 .rp-btn{top:116px}
 .dialog{max-height:calc(100vh - 32px);overflow-y:auto}
+.vitals{display:grid;gap:4px;margin-top:7px}
+.vital{position:relative;height:13px;border-radius:5px;background:#0b1926;overflow:hidden}
+.vital i{position:absolute;inset:0 auto 0 0;background:#c9463f;transition:width .15s}
+.vital.armor i{background:#3f7fb5}
+.vital b{position:relative;display:block;padding-left:7px;font:700 9px/13px system-ui;color:#fff}
+.vital.low i{animation:low-hp .7s infinite alternate}
+@keyframes low-hp{to{background:#ff8078}}
+.weapon-box{position:absolute;right:25px;bottom:128px;width:160px;display:none;grid-template-columns:auto 1fr;align-items:baseline;column-gap:6px;padding:10px 15px;border-radius:13px;background:#102332df;border:1px solid #b1d6df36}
+.weapon-box.show{display:grid}
+.weapon-box small{grid-column:1/-1;color:#f5cf88;font:700 10px system-ui}
+.weapon-box b{font:800 24px system-ui}
+.weapon-box span{color:#c4d5dd;font:600 12px system-ui}
+.crosshair{position:absolute;left:50%;top:50%;width:0;height:0;display:none}
+.crosshair.show{display:block}
+.crosshair i{position:absolute;background:#fff;box-shadow:0 0 2px #000;--gap:7px}
+.crosshair.aim i{--gap:3px}
+.crosshair i:nth-child(1),.crosshair i:nth-child(2){width:2px;height:8px;left:-1px}
+.crosshair i:nth-child(3),.crosshair i:nth-child(4){width:8px;height:2px;top:-1px}
+.crosshair i:nth-child(1){bottom:var(--gap)}.crosshair i:nth-child(2){top:var(--gap)}
+.crosshair i:nth-child(3){right:var(--gap)}.crosshair i:nth-child(4){left:var(--gap)}
+.crosshair.hit i{background:#ffd873}.crosshair.kill i{background:#ff5b52}
+.hurt-flash{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse,transparent 35%,#a81f1fcc)}
+.armory-list{display:grid;gap:7px;max-height:42vh;overflow:auto}
+.armory-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:10px;background:#0b1926a8}
+.armory-row small{display:block;margin-top:2px;color:#a9bfca;font-size:12px}
+.armory-row button{flex:none;border:1px solid #52727e;border-radius:8px;padding:8px 11px;background:#203d49;color:#e4f6f5;font:600 13px system-ui}
+.armory-row button:disabled{opacity:.45;cursor:default}
+.touch-action.touch-fire{bottom:86px;right:15px}
+.touch-action.touch-swap{bottom:28px;right:74px;font-size:12px}
+@media(pointer:coarse),(max-width:650px){.weapon-box{right:12px;bottom:150px;width:105px;padding:7px 10px}}
+.district-btn{top:130px;right:24px}
+.district-btn.rp-btn{top:170px}
+.outfit-toggle{top:210px}
+.shift-lock-toggle{top:250px}

@@ -11,6 +11,17 @@
 
 Ekwipunek mieści 30 sztuk. Stan produkcji, magazynu i dostaw zapisuje się lokalnie w przeglądarce. Towary i produkcja są całkowicie fikcyjne. Tryb RP jest jednoosobowy.
 
+## Broń, zbrojownia i HP
+
+Zbrojownia Wiktora stoi obok sklepu z butami (litera **Z** na mapie). Podejdź do lady i naciśnij **E**.
+
+- Zadanie „Zgubione skrzynki”: znajdź trzy skrzynki i odbierz pistolet. Potem kupisz PM, strzelbę i karabin. Pistolet można też kupić od razu.
+- Zadanie „Gang w parku”: pokonaj sześciu uzbrojonych przeciwników. Nagroda to wyrzutnia rakiet i $1500.
+- **1–5** wybór broni (ponownie ten sam klawisz chowa broń), **Q** lub kółko myszy następna broń, **lewy przycisk** strzał, **prawy przycisk** celowanie, **R** przeładowanie.
+- HP i pancerz są pod minimapą. Obrażenia zadają strzały, wybuchy, zderzenia i potrącenia. Zdrowie samo wraca do 50, resztę leczy apteczka.
+- Po utracie HP budzisz się na starcie i płacisz rachunek (do $150).
+- Towarzyszki i postaci fabularnych nie można zranić.
+
 ## Dzielnica mieszkańców i historia
 
 Nowa dzielnica zawiera 16 domów, 48 zleceń i cztery rozdziały historii o zaginionych dostawach miejskiego oświetlenia.
