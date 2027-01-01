@@ -26,9 +26,9 @@ class Mesh {
 }
 const vs=`attribute vec3 aPos; attribute vec3 aNormal; attribute vec3 aColor; attribute float aMat;
 uniform mat4 uVP; uniform vec4 uModel; varying vec3 vColor; varying vec3 vPos; varying vec3 vNormal; varying float vMat;
-uniform vec3 uTilt;vec3 tip(vec3 p){float c=cos(uTilt.y),s=sin(uTilt.y);p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);c=cos(uTilt.x);s=sin(uTilt.x);return vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z);}
+uniform vec4 uTilt;vec3 tip(vec3 p){float c=cos(uTilt.y),s=sin(uTilt.y);p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);c=cos(uTilt.x);s=sin(uTilt.x);return vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z);}
 uniform float uWind;vec3 turn(vec3 p){return vec3(p.x*uModel.z+p.z*uModel.w,p.y,p.z*uModel.z-p.x*uModel.w);}
-void main(){vec3 piv=vec3(0.0,uTilt.z,0.0),world=turn(tip(aPos-piv)+piv)+vec3(uModel.x,0.0,uModel.y);if(uWind>0.0&&aMat>2.5&&aMat<3.5){float g=clamp(world.y-.2,0.0,3.0)*.035;world.x+=sin(uWind*1.7+world.x*.9+world.z*.6)*g;world.z+=cos(uWind*1.3+world.x*.5+world.z*.8)*g;}vColor=aColor;vPos=world;vNormal=turn(tip(aNormal));vMat=aMat;gl_Position=uVP*vec4(world,1.0);}`;
+void main(){vec3 piv=vec3(0.0,uTilt.z,0.0),world=turn(tip(aPos-piv)+piv)+vec3(uModel.x,uTilt.w,uModel.y);if(uWind>0.0&&aMat>2.5&&aMat<3.5){float g=clamp(world.y-.2,0.0,3.0)*.035;world.x+=sin(uWind*1.7+world.x*.9+world.z*.6)*g;world.z+=cos(uWind*1.3+world.x*.5+world.z*.8)*g;}vColor=aColor;vPos=world;vNormal=turn(tip(aNormal));vMat=aMat;gl_Position=uVP*vec4(world,1.0);}`;
 const fs=`precision highp float; varying vec3 vColor; varying vec3 vPos; varying vec3 vNormal; varying float vMat;
 uniform vec3 uEye; uniform float uQuality; uniform float uTime; uniform mat4 uLightVP; uniform sampler2D uShadow; uniform float uShadows;
 float hash(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
@@ -969,7 +969,7 @@ function marker(m,x,z,t){ring(m,x,z,3.3,.085,'#f2ba62');ring(m,x,z,2.7,.085,'#f4
 const dynamicBuffer=gl.createBuffer();
 // Directional shadow map and atmospheric sky.
 function makeProgram(v,f){let p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,v));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
-const depthProgram=makeProgram(`attribute vec3 aPos;uniform mat4 uLight;uniform vec4 uModel;uniform vec3 uTilt;vec3 tip(vec3 p){float c=cos(uTilt.y),s=sin(uTilt.y);p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);c=cos(uTilt.x);s=sin(uTilt.x);return vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z);}vec3 turn(vec3 p){return vec3(p.x*uModel.z+p.z*uModel.w,p.y,p.z*uModel.z-p.x*uModel.w);}void main(){vec3 piv=vec3(0.0,uTilt.z,0.0);gl_Position=uLight*vec4(turn(tip(aPos-piv)+piv)+vec3(uModel.x,0.0,uModel.y),1.0);}`,
+const depthProgram=makeProgram(`attribute vec3 aPos;uniform mat4 uLight;uniform vec4 uModel;uniform vec4 uTilt;vec3 tip(vec3 p){float c=cos(uTilt.y),s=sin(uTilt.y);p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);c=cos(uTilt.x);s=sin(uTilt.x);return vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z);}vec3 turn(vec3 p){return vec3(p.x*uModel.z+p.z*uModel.w,p.y,p.z*uModel.z-p.x*uModel.w);}void main(){vec3 piv=vec3(0.0,uTilt.z,0.0);gl_Position=uLight*vec4(turn(tip(aPos-piv)+piv)+vec3(uModel.x,uTilt.w,uModel.y),1.0);}`,
  `precision highp float;void main(){vec4 e=fract(gl_FragCoord.z*vec4(16777216.0,65536.0,256.0,1.0));e-=e.xxyz*vec4(0.0,0.00390625,0.00390625,0.00390625);gl_FragColor=e;}`);
 const depthPos=gl.getAttribLocation(depthProgram,'aPos'),depthLight=gl.getUniformLocation(depthProgram,'uLight'),depthModel=gl.getUniformLocation(depthProgram,'uModel'),depthTilt=gl.getUniformLocation(depthProgram,'uTilt');gl.useProgram(depthProgram);gl.uniform4f(depthModel,0,0,1,0);gl.useProgram(program);
 const shadowSize=1024,shadowTex=gl.createTexture(),shadowFB=gl.createFramebuffer(),shadowDepth=gl.createRenderbuffer();
@@ -1733,12 +1733,12 @@ function drawWeapons(m,t){
  for(const f of foes)if(distance(player,f)<70){
   if(f.dead){drawFallen(m,f);continue}
   foePose=true;human(m,f.x,f.z,f.yaw,f.phase,0,'walker|'+f.color);foePose=false;
-  let d=[Math.sin(f.yaw),0,Math.cos(f.yaw)];drawGun(m,'smg',[f.x+d[2]*.27+d[0]*.52,1.40,f.z-d[0]*.27+d[2]*.52],d);
+  let d=[Math.sin(f.yaw),0,Math.cos(f.yaw)];drawGun(m,'smg',[f.x+d[2]*.27+d[0]*.52,1.40+(ultraOn?ultraFloor(f.x,f.z):0),f.z-d[0]*.27+d[2]*.52],d);
   if(f.hp<100){m.box(f.x,2.2,f.z,.8,.07,.03,'#3a2a2c',cameraYaw);m.box(f.x,2.2,f.z,.8*f.hp/100,.075,.05,'#e0574f',cameraYaw)}
  }
  if(armed()){
   let g=muzzle(),p=g.p.map((v,i)=>v-g.d[i]*recoil*.06);if(reloadLeft>0)p[1]-=.09;
-  drawGun(m,weaponId,p,g.d);
+  drawGun(m,weaponId,ultraOn&&!firstPerson?[p[0],p[1]+ultraFloor(player.x,player.z),p[2]]:p,g.d);
   if(firstPerson){let rx=Math.cos(cameraYaw),rz=-Math.sin(cameraYaw),o={x:0,z:0,yaw:0};for(let s of [1,-1]){let h=p.map((v,i)=>v+g.d[i]*(s>0?0:weaponId==='pistol'?.02:.24)-(i===1?.07:0)),e=[h[0]+rx*s*.13-g.d[0]*.30,h[1]-.20,h[2]+rz*s*.13-g.d[2]*.30];limb(m,o,e,h,.065,.045,['tee','hawaii'].includes(lookItem('top').style)?'#ba886c':lookItem('top').color);m.sphere(...h,.05,.05,.05,'#ba886c',9,6)}}
   if(recoil>.55&&weaponId!=='rocket'){let tip=weaponTip(weaponId);m.sphere(...tip,.07,.07,.07,'#ffe7a0',7,4)}
  }
@@ -1903,18 +1903,27 @@ function oval(m,x,y,z,rx,ry,rz,col,a=14,b=9){m.sphere(x,y,z,rx,ry,rz,col,a,b)}
 // --- Postacie ---------------------------------------------------------------
 const ultraSkins=['#e6bd9f','#c98f6e','#8f5d43'],ultraHair=['#2c2523','#6b452f','#c9a25e'],ultraPants=['#33445c','#2b2d33','#6f6650'];
 function ultraAllowed(variant){return variant==='hero'||variant==='nigola'||variant.startsWith('walker|')||(variant==='tenant'&&plumb!==2&&plumb!==3)}
+// Ubrane odpowiedniki dla trybu Ultra: kąpielówki, strój sportowy, sukienka.
+function ultraVariant(variant){
+ if(variant==='heroBare')return 'heroBeach';
+ if(variant.startsWith('hostess'))return 'dress|'+['#8e2f4d','#2f4a7a','#2f6b58'][+variant.slice(7)%3]+'|'+variant.slice(7);
+ if(variant.startsWith('underwear|')){let v=variant.slice(10);return 'sport|'+(v.startsWith('walker|')?v:v.startsWith('hostess')?'walker|'+['#8e2f4d','#2e4a7a','#2e6b58'][+v.slice(7)%3]:'walker|#9e526c')}
+ return ultraAllowed(variant)?variant:null;
+}
 function buildUltraHuman(m,variant,phase,softness,seed){
+ const beach=variant==='heroBeach',sport=variant.startsWith('sport|'),dress=variant.startsWith('dress|')?variant.split('|'):null;
+ if(beach)variant='hero';if(sport)variant=variant.slice(6);if(dress){variant='dress';seed=+dress[2]||0}
  const hero=variant==='hero',walker=variant.startsWith('walker|'),female=!hero&&(!walker||parseInt(variant.slice(8,10),16)%2===0);
  const skin=hero?'#c98f6e':variant==='nigola'?'#d9a684':variant==='tenant'?'#e6bd9f':ultraSkins[seed%3],hairCol=hero?lookItem('hairColor').color:variant==='nigola'?'#3a2826':variant==='tenant'?'#6b452f':ultraHair[(seed+(female?1:0))%3];
- let top=hero?lookItem('top').color:walker?variant.slice(7):variant==='tenant'?'#d09a69':'#9e526c',style=hero?lookItem('top').style||'plain':walker?['tee','jacket','hoodie'][seed%3]:variant==='tenant'?'plain':'jacket';
- const pants=hero?lookItem('bottom').color:walker?ultraPants[seed%3]:'#33445c',shorts=hero&&lookItem('bottom').style==='shorts',shoeCol=hero?shoeColor():female?'#d8d1c8':['#30343a','#d8d1c8','#7a5138'][seed%3];
- const stride=Math.sin(phase)*.26,bob=phase?Math.abs(Math.cos(phase))*.03:0,shortSleeve=style==='tee'||style==='hawaii',armedPose=foePose||(hero&&heroArmed());
+ let top=beach?skin:dress?dress[1]:hero?lookItem('top').color:walker?variant.slice(7):variant==='tenant'?'#d09a69':'#9e526c',style=beach||dress?'plain':sport?'tee':hero?lookItem('top').style||'plain':walker?['tee','jacket','hoodie'][seed%3]:variant==='tenant'?'plain':'jacket';
+ const pants=beach?'#2c6f93':dress?top:sport?'#2b2d33':hero?lookItem('bottom').color:walker?ultraPants[seed%3]:'#33445c',shorts=beach||sport||!!dress||(hero&&lookItem('bottom').style==='shorts'),shoeCol=hero?shoeColor():female?'#d8d1c8':['#30343a','#d8d1c8','#7a5138'][seed%3];
+ const stride=Math.sin(phase)*.26,bob=phase?Math.abs(Math.cos(phase))*.03:0,shortSleeve=style==='tee'||style==='hawaii'||!!dress,armedPose=foePose||(hero&&heroArmed());
  for(let i=0;i<60;i++)m.data.push(0);
  // Nogi, buty.
  for(let side of [-1,1]){
   let step=stride*side,lift=Math.max(0,-step)*.35,hip=[side*.088,.95+bob,0],knee=[side*.108,.53+lift*.4,step*.55+.035],ankle=[side*.115,.13+lift,step],cloth=shorts?0:.006;
   tube(m,[hip,[lerp(hip[0],knee[0],.5),lerp(hip[1],knee[1],.5),lerp(hip[2],knee[2],.5)+.012],knee,[lerp(knee[0],ankle[0],.45),lerp(knee[1],ankle[1],.45),lerp(knee[2],ankle[2],.45)-.018],ankle],u=>shorts?(u<.42?.100+u*.02:u<.44?.1:lerp(.072,.046,(u-.44)/.56)+Math.exp(-((u-.68)**2)/.01)*.016):lerp(.098,female?.064:.074,Math.pow(u,.8)),shorts?(u=>u<.43?pants:skin):pants,20,14,cloth);
-  if(hero&&lookItem('bottom').style==='track')tube(m,[[hip[0]+side*.112,hip[1],hip[2]],[knee[0]+side*.095,knee[1],knee[2]],[ankle[0]+side*.078,ankle[1],ankle[2]]],()=>.012,'#e9e6df',8,6);
+  if(hero&&!beach&&lookItem('bottom').style==='track')tube(m,[[hip[0]+side*.112,hip[1],hip[2]],[knee[0]+side*.095,knee[1],knee[2]],[ankle[0]+side*.078,ankle[1],ankle[2]]],()=>.012,'#e9e6df',8,6);
   let y=lift,z=step,x=side*.115,high=hero&&['ocean','gold','boot'].includes(shoe);
   surface(m,(u,v)=>{let a=u*TAU,c=Math.cos(a),s=Math.sin(a),w=.052+.008*Math.max(0,s);return [x+c*w,y+.03*v,z+.055+s*.145]},20,2,'#ece7de');
   surface(m,(u,v)=>{let a=u*TAU,c=Math.cos(a),s=Math.sin(a),h=Math.sin(v*Math.PI/2),front=Math.max(0,s),r=Math.cos(v*Math.PI/2);return [x+c*(.05*r+.012*(1-v)),y+.03+h*(.095-front*.045),z+.055+s*.14*Math.pow(r,.8)-(1-r)*.045]},20,8,shoeCol);
@@ -1924,8 +1933,9 @@ function buildUltraHuman(m,variant,phase,softness,seed){
  // Tułów z miękkim przejściem ramion.
  const body=female?[[.90,.158,.112,0],[.98,.168,.116,0],[1.10,.142,.10,0],[1.22,.156,.118,.008],[1.32,.172,.125,.012],[1.42,.178,.105,0],[1.48,.125,.085,-.006],[1.525,.062,.062,-.006]]:[[.90,.16,.112,0],[.98,.168,.118,0],[1.10,.166,.114,0],[1.24,.19,.124,0],[1.36,.208,.13,0],[1.43,.20,.112,-.004],[1.49,.135,.088,-.006],[1.53,.07,.068,-.006]];
  const loose=style==='hoodie'?.016:style==='jacket'||style==='suit'?.012:.004,ring=(y,a,off=0)=>{let [,rx,rz,dz]=profile(body,y),c=Math.cos(a),s=Math.sin(a),f=Math.sin(y*46+a*2)*.0025+Math.sin(y*19-a*3)*.003;return [Math.sign(c)*Math.pow(Math.abs(c),.86)*(rx+loose+f+off+.020*Math.max(0,Math.min(1,(1.06-y)/.14))),y+bob,Math.sign(s)*Math.pow(Math.abs(s),.92)*(rz+loose+f+off+.020*Math.max(0,Math.min(1,(1.06-y)/.14)))+dz]};
- const hem=style==='jacket'||style==='suit'?.87:.915,mid=(a,b,c,d,off,col,nu=10,nv=8)=>surface(m,(u,v)=>ring(lerp(a,b,u),lerp(c,d,v),off),nu,nv,col);
- surface(m,(u,v)=>ring(lerp(.84,1.0,u),v*TAU,-loose-.020),4,20,pants);
+ const hem=beach?.985:style==='jacket'||style==='suit'?.87:.915,mid=(a,b,c,d,off,col,nu=10,nv=8)=>surface(m,(u,v)=>ring(lerp(a,b,u),lerp(c,d,v),off),nu,nv,col);
+ surface(m,(u,v)=>ring(lerp(.84,1.0,u),v*TAU,beach?.006:-loose-.020),4,20,pants);
+ if(dress)surface(m,(u,v)=>{let a=v*TAU,k=1-u,w=Math.sin(a*9)*.010*k;return [Math.cos(a)*(lerp(.172,.235,k)+w),lerp(.52,1.04,u)+bob,Math.sin(a)*(lerp(.125,.235,k)+w)]},12,54,top);
  surface(m,(u,v)=>ring(lerp(hem,1.53,u),v*TAU),26,28,top);
  const half=Math.PI/2;
  if(style==='jacket'||style==='suit'){
@@ -1939,7 +1949,7 @@ function buildUltraHuman(m,variant,phase,softness,seed){
  }else if(style==='hawaii'){for(let k=0;k<46;k++){let y=.95+(k*.137%.5),p=ring(y,k*2.4,.003);oval(m,...p,.03,.026,.014,['#f2b84b','#e8657f','#f3eee2'][k%3],8,5)}}
  else if(style==='tee'&&seed%3!==1)mid(1.24,1.34,half-.30,half+.30,.005,hero?'#c8484e':'#e2d9cf',4,6);
  tube(m,[[0,1.49+bob,-.006],[0,1.60+bob,.006]],u=>lerp(female?.052:.066,female?.047:.058,u),skin,5,14);
- if(style!=='hoodie')surface(m,(u,v)=>{let a=u*TAU,b=v*TAU,r=(female?.062:.072)+Math.cos(b)*.010;return [Math.cos(a)*r,1.512+bob+Math.sin(b)*.011+Math.cos(a)*Math.cos(a)*.008,Math.sin(a)*r-.006]},22,7,style==='suit'?'#eeebe4':top);
+ if(style!=='hoodie'&&!beach)surface(m,(u,v)=>{let a=u*TAU,b=v*TAU,r=(female?.062:.072)+Math.cos(b)*.010;return [Math.cos(a)*r,1.512+bob+Math.sin(b)*.011+Math.cos(a)*Math.cos(a)*.008,Math.sin(a)*r-.006]},22,7,style==='suit'?'#eeebe4':top);
  // Ręce.
  for(let side of [-1,1]){
   let sh=[side*(female?.175:.205),1.425+bob,-.004],el=[side*(female?.235:.275),1.17+bob,-stride*side*.45-.02],wr=[side*(female?.225:.262),.93+bob,-stride*side*.95+.05];
@@ -1982,17 +1992,23 @@ function buildUltraHuman(m,variant,phase,softness,seed){
  const scale=.735,base=1.705+bob;
  for(let i=0;i<h.data.length;i+=10){let d=h.data;m.data.push(d[i]*scale,(d[i+1]-1.735)*scale+base,d[i+2]*scale+.012,d[i+3],d[i+4],d[i+5],d[i+6],d[i+7],d[i+8],d[i+9])}
 }
+// Wysokość podłoża: chodnik, trawnik albo podłoga Domu Nocy.
+function ultraFloor(x,z){
+ if(x>520&&x<560&&z>282&&z<320)return .235;
+ let d=Math.max(Math.abs(((x%SIZE)+SIZE)%SIZE-60),Math.abs(((z%SIZE)+SIZE)%SIZE-60));
+ return d<46?.195:0;
+}
 function ultraHuman(m,x,z,yaw,phase,softness,variant){
- let seed=variant.startsWith('walker|')?ultraSeed%3:0,frame=phase?Math.floor(((phase%TAU)+TAU)%TAU/TAU*12)+1:0,sw=variant==='nigola'?Math.max(-1,Math.min(1,Math.round(softness*2))):0;
- let pose=foePose||(variant==='hero'&&heroArmed())?1:variant==='hero'&&danceMode&&inClub()?2:0,key=[variant,seed,frame,sw,pose,variant==='hero'?lookKey()+shoe:''].join(':'),entry=ultraPeople.get(key);
+ let seed=variant.includes('walker|')?ultraSeed%3:0,frame=phase?Math.floor(((phase%TAU)+TAU)%TAU/TAU*12)+1:0,sw=variant==='nigola'?Math.max(-1,Math.min(1,Math.round(softness*2))):0;
+ let pose=foePose||(variant==='hero'&&heroArmed())?1:variant==='hero'&&danceMode&&inClub()?2:0,key=[variant,seed,frame,sw,pose,variant.startsWith('hero')?lookKey()+shoe:''].join(':'),entry=ultraPeople.get(key);
  if(!entry){
-  if(++ultraBuilds>2&&variant!=='hero')return false;
+  if(++ultraBuilds>2&&!variant.startsWith('hero'))return false;
   let mesh=new Mesh();buildUltraHuman(mesh,variant,frame?(frame-.5)*TAU/12:0,sw/2,seed);entry={mesh,gpu:upload(mesh)};
   if(ultraPeople.size>=260){let [old,e]=ultraPeople.entries().next().value;gl.deleteBuffer(e.gpu.buf);ultraPeople.delete(old)}
   // Only the player's mesh is ever reshaped on the processor after this point.
-  if(variant!=='hero')entry.mesh=null;ultraPeople.set(key,entry);
+  if(!variant.startsWith('hero'))entry.mesh=null;ultraPeople.set(key,entry);
  }else{ultraPeople.delete(key);ultraPeople.set(key,entry)}
- if(m===frameMesh){ultraQueue.push({g:entry.gpu,x,z,yaw});return true}
+ if(m===frameMesh){ultraQueue.push({g:entry.gpu,x,z,yaw,lift:ultraFloor(x,z)});return true}
  if(!entry.mesh)return false;
  let c=Math.cos(yaw),s=Math.sin(yaw),d=entry.mesh.data;
  for(let i=0;i<d.length;i+=10)m.data.push(x+d[i]*c+d[i+2]*s,d[i+1],z-d[i]*s+d[i+2]*c,d[i+3]*c+d[i+5]*s,d[i+4],-d[i+3]*s+d[i+5]*c,d[i+6],d[i+7],d[i+8],d[i+9]);
@@ -2001,9 +2017,14 @@ function ultraHuman(m,x,z,yaw,phase,softness,variant){
 const baseHuman=human;
 human=function(m,x,z,yaw,phase,softness,variant='nigola'){
  let held=headTarget&&Math.hypot(headTarget.x-x,headTarget.z-z)<.05;
- if(ultraOn&&!classicHuman&&!intimateScene&&!held&&ultraAllowed(variant)&&ultraHuman(m,x,z,yaw,phase,softness,variant))return;
+ if(ultraOn&&!classicHuman&&!intimateScene&&!held){
+  let v=ultraAllowed(variant)?variant:m===frameMesh||(firstPerson&&proneAmount<=.01)?ultraVariant(variant):null;
+  if(v&&ultraHuman(m,x,z,yaw,phase,softness,v))return;
+ }
  baseHuman(m,x,z,yaw,phase,softness,variant);
 };
+const baseNight=drawNight;
+drawNight=function(m,n,t){if(!ultraOn||!ultraHuman(m,n.x,n.z,Math.PI,0,0,'dress|'+n.col+'|'+Math.abs(Math.round(n.x))%3))baseNight(m,n,t)};
 const baseKneel=drawKneel;
 drawKneel=function(...a){classicHuman=true;try{baseKneel(...a)}finally{classicHuman=false}};
 
@@ -2213,7 +2234,7 @@ function runPost(){
  pass(post.final,null,w,h,[['uTex',post.color],['uDepth',post.depth],['uGlow',post.b]],u=>gl.uniform2f(u('uPixel'),1/w,1/h));
  gl.activeTexture(gl.TEXTURE0);gl.enable(gl.DEPTH_TEST);gl.useProgram(program);
 }
-function setModel(model,tilt,q){gl.uniform4f(model,q.x,q.z,Math.cos(q.yaw||0),Math.sin(q.yaw||0));gl.uniform3f(tilt,q.roll||0,q.pitch||0,q.pivot||0)}
+function setModel(model,tilt,q){gl.uniform4f(model,q.x,q.z,Math.cos(q.yaw||0),Math.sin(q.yaw||0));gl.uniform4f(tilt,q.roll||0,q.pitch||0,q.pivot||0,q.lift||0)}
 const flatModel={x:0,z:0};
 function drawUltraQueue(){for(const q of ultraQueue){setModel(uModel,uTilt,q);draw(q.g)}setModel(uModel,uTilt,flatModel)}
 const basePerf=applyPerf;
